@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Myth or Fact: Sport</title>
+<meta name="claude:search" content="A quick Myth or Fact quiz about sport with 20 easy questions in simple English. Players answer against a 15-second timer, earn points and see a short explanation after each answer. Looks like a colourful Kahoot-style game for classroom use.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);
+--bg:#f4f1ff;--card:#fff;--text:#1d1b2e;--muted:#6b6880;--myth:#e0334c;--fact:#1f9d55;--accent:#5b3fd6;--line:#e3dff5}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#17142a;--card:#221e3a;--text:#f2efff;--muted:#a9a4c7;--line:#37315a;--accent:#8f78ff}}
+:root[data-theme="dark"]{--bg:#17142a;--card:#221e3a;--text:#f2efff;--muted:#a9a4c7;--line:#37315a;--accent:#8f78ff}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;min-height:100vh;display:flex;justify-content:center}
+main{width:100%;max-width:560px;padding:20px 16px 32px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:22px;text-align:center}
+h1{font-size:2rem;margin:.2em 0}
+p{color:var(--muted);line-height:1.5}
+button{font:inherit;cursor:pointer;border:0;border-radius:14px;padding:16px 20px;font-weight:700;font-size:1.1rem;color:#fff}
+.go{background:var(--accent);width:100%;margin-top:12px}
+.row{display:flex;gap:12px;margin-top:18px}
+.row button{flex:1;padding:26px 8px;font-size:1.3rem}
+.myth{background:var(--myth)}.fact{background:var(--fact)}
+button:disabled{opacity:.45;cursor:default}
+.top{display:flex;justify-content:space-between;font-weight:700;margin-bottom:8px}
+.bar{height:10px;background:var(--line);border-radius:99px;overflow:hidden;margin-bottom:16px}
+.bar i{display:block;height:100%;width:100%;background:var(--accent);transition:width 1s linear}
+.q{font-size:1.35rem;font-weight:700;line-height:1.35;margin:8px 0}
+.fb{margin-top:16px;padding:14px;border-radius:14px;text-align:left;display:none}
+.fb.ok{background:rgba(31,157,85,.15);display:block}.fb.no{background:rgba(224,51,76,.15);display:block}
+.fb b{display:block;font-size:1.1rem;margin-bottom:4px}
+.big{font-size:3rem;font-weight:800;margin:.1em 0}
+.emoji{font-size:3rem}
+</style>
+</head>
+<body>
+<main id="app"></main>
+<script>
+var Q=[
+["A football match has two halves of 45 minutes.",1,"Two halves, 45 minutes each."],
+["Basketball players can score 4 points with one normal shot.",0,"A normal shot is 2 or 3 points."],
+["Swimming is a full-body sport.",1,"Arms, legs and the body all work."],
+["In tennis, you can hit the ball twice on your side.",0,"Only one hit is allowed."],
+["The Olympic Games happen every four years.",1,"Every four years."],
+["Runners use their arms when they run.",1,"Arms help balance and speed."],
+["A soccer goalkeeper can touch the ball with hands inside the box.",1,"Only the goalkeeper, only in the box."],
+["Water polo is played on ice.",0,"It is played in water, in a pool."],
+["Cycling needs a bike.",1,"No bike, no cycling!"],
+["In running, the person who finishes last wins.",0,"The person who finishes first wins."],
+["Gymnasts need good balance.",1,"Balance is very important."],
+["A tennis ball is usually round.",1,"Yes, round."],
+["You can play football with 20 players on one team on the field.",0,"Usually 11 players."],
+["Training helps athletes get stronger.",1,"Practice makes you stronger."],
+["Swimmers wear goggles to see better under water.",1,"Goggles protect eyes and help you see."],
+["A marathon is a short 50-meter race.",0,"It is a very long race: 42.195 km."],
+["Good shoes can help you run more comfortably.",1,"Good shoes help your feet."],
+["In basketball, you bounce the ball while walking or running.",1,"This is called dribbling."],
+["All sports are played only indoors.",0,"Many sports are played outside."],
+["Rest and sleep are important for athletes.",1,"The body grows stronger when it rests."]
+];
+var T=15,app=document.getElementById("app"),order,i,score,right,streak,left,timer,done;
+function shuffle(a){a=a.slice();for(var k=a.length-1;k>0;k--){var j=Math.floor(Math.random()*(k+1)),t=a[k];a[k]=a[j];a[j]=t}return a}
+function start(){
+ app.innerHTML='<div class="card"><div class="emoji">🏅</div><h1>Myth or Fact?</h1><p>Sport edition. 20 easy questions. Is the sentence a <b>Fact</b> or a <b>Myth</b>? Answer fast to get more points!</p><button class="go" id="s">Start</button></div>';
+ document.getElementById("s").onclick=begin;
+}
+function begin(){order=shuffle(Q);i=0;score=0;right=0;streak=0;show()}
+function show(){
+ var q=order[i];left=T;done=false;
+ app.innerHTML='<div class="card"><div class="top"><span>Question '+(i+1)+' / '+Q.length+'</span><span>⭐ '+score+'</span></div><div class="bar"><i id="b"></i></div><div class="top"><span></span><span id="t">'+T+'</span></div><div class="q">'+q[0]+'</div><div class="row"><button class="myth" id="m">MYTH</button><button class="fact" id="f">FACT</button></div><div class="fb" id="fb"></div></div>';
+ document.getElementById("m").onclick=function(){answer(0)};
+ document.getElementById("f").onclick=function(){answer(1)};
+ clearInterval(timer);
+ timer=setInterval(function(){
+  left--;
+  var t=document.getElementById("t"),b=document.getElementById("b");
+  if(t)t.textContent=Math.max(left,0);
+  if(b)b.style.width=Math.max(left,0)/T*100+"%";
+  if(left<=0){clearInterval(timer);answer(-1)}
+ },1000);
+ setTimeout(function(){var b=document.getElementById("b");if(b)b.style.width=((T-1)/T*100)+"%"},30);
+}
+function answer(a){
+ if(done)return;done=true;clearInterval(timer);
+ var q=order[i],ok=(a===q[1]),fb=document.getElementById("fb"),pts=0;
+ if(ok){streak++;right++;pts=100+left*5+(streak>=3?50:0);score+=pts}else streak=0;
+ var ans=q[1]?"FACT":"MYTH";
+ var head=ok?"✅ Correct! +"+pts:(a===-1?"⏰ Time is up!":"❌ Not quite.");
+ if(ok&&streak>=3)head+=" 🔥 streak bonus";
+ fb.className="fb "+(ok?"ok":"no");
+ fb.innerHTML="<b>"+head+"</b>It is a "+ans+". "+q[2];
+ document.getElementById("m").disabled=true;document.getElementById("f").disabled=true;
+ var n=document.createElement("button");n.className="go";n.textContent=(i+1<Q.length)?"Next":"See results";
+ n.onclick=function(){i++;if(i<Q.length)show();else end()};
+ fb.parentNode.appendChild(n);
+}
+function end(){
+ var e=right>=18?"🏆":right>=14?"🥇":right>=10?"👍":"💪";
+ var m=right>=18?"Champion!":right>=14?"Great job!":right>=10?"Good work!":"Keep training!";
+ app.innerHTML='<div class="card"><div class="emoji">'+e+'</div><h1>'+m+'</h1><div class="big">'+score+'</div><p>points</p><p><b>'+right+' / '+Q.length+'</b> correct answers</p><button class="go" id="r">Play again</button></div>';
+ document.getElementById("r").onclick=begin;
+}
+start();
+</script>
+</body>
+</html>
